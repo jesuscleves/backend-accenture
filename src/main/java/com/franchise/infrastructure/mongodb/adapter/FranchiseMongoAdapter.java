@@ -1,7 +1,8 @@
-package com.franchise.infrastructure.mongodb;
+package com.franchise.infrastructure.mongodb.adapter;
 
 import com.franchise.domain.model.Franchise;
 import com.franchise.domain.port.FranchiseRepositoryPort;
+import com.franchise.infrastructure.mongodb.mapper.FranchiseMapper;
 import com.franchise.infrastructure.mongodb.repository.ReactiveFranchiseMongoRepository;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;

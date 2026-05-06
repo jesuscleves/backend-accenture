@@ -8,6 +8,8 @@ spring:
     name: franchise-api
   data:
     mongodb:
+      # Crea indices declarados en los documentos al iniciar.
+      auto-index-creation: true
       # URI de Mongo. Acepta varios nombres de variable para facilitar Docker o nube.
       uri: ${SPRING_DATA_MONGODB_URI:${SPRING_MONGODB_URI:${MONGO_URI:mongodb://localhost:27017/franchise_db?directConnection=true}}}
       # Nombre de la base de datos usada por la API.

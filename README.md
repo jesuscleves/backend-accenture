@@ -1,6 +1,6 @@
 # API de franquicias
 
-API reactiva en Spring Boot para manejar franquicias, sucursales y productos.
+API reactiva en Spring Boot para manejar franquicias, sucursales, productos maestros e inventario por sucursal.
 
 ## Tecnologias
 
@@ -80,16 +80,47 @@ Luego ejecuta la aplicacion usando el valor de `mongodb_uri` en `SPRING_MONGODB_
 | `GET` | `/api/franchises` | Listar franquicias |
 | `POST` | `/api/franchises` | Crear una franquicia |
 | `GET` | `/api/franchises/{franchiseId}` | Consultar una franquicia |
+| `PATCH` | `/api/franchises/{franchiseId}/name` | Actualizar el nombre de la franquicia |
 | `GET` | `/api/franchises/{franchiseId}/branches` | Listar sucursales de una franquicia |
 | `POST` | `/api/franchises/{franchiseId}/branches` | Agregar una sucursal |
+| `PATCH` | `/api/franchises/{franchiseId}/branches/{branchId}/name` | Actualizar el nombre de la sucursal |
+| `GET` | `/api/franchises/{franchiseId}/products` | Listar productos maestros de una franquicia |
+| `POST` | `/api/franchises/{franchiseId}/products` | Crear un producto maestro |
+| `PATCH` | `/api/franchises/{franchiseId}/products/{productId}/name` | Actualizar el nombre del producto maestro |
 | `GET` | `/api/franchises/{franchiseId}/branches/{branchId}/products` | Listar productos de una sucursal |
-| `POST` | `/api/franchises/{franchiseId}/branches/{branchId}/products` | Agregar un producto |
+| `POST` | `/api/franchises/{franchiseId}/branches/{branchId}/products` | Asignar un producto maestro a una sucursal |
 | `DELETE` | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}` | Eliminar un producto |
 | `PATCH` | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock` | Actualizar el stock |
 | `GET` | `/api/franchises/{franchiseId}/top-stock-products` | Consultar el producto con mas stock por sucursal |
-| `PATCH` | `/api/franchises/{franchiseId}/name` | Actualizar el nombre de la franquicia |
-| `PATCH` | `/api/franchises/{franchiseId}/branches/{branchId}/name` | Actualizar el nombre de la sucursal |
-| `PATCH` | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name` | Actualizar el nombre del producto |
+
+## Modelo de datos
+
+La solucion separa el catalogo maestro del inventario:
+
+```text
+franchises
+  id
+  name
+
+branches
+  id
+  franchiseId
+  name
+
+products
+  id
+  franchiseId
+  name
+
+branch_inventory
+  id
+  franchiseId
+  branchId
+  productId
+  stock
+```
+
+El producto vive una sola vez en `products`. La disponibilidad y el stock viven en `branch_inventory`, porque cada sucursal puede tener cantidades diferentes.
 
 ## Ejemplos
 
@@ -127,12 +158,26 @@ Listar sucursales de una franquicia:
 curl http://localhost:8090/api/franchises/{franchiseId}/branches
 ```
 
-Agregar un producto:
+Crear producto maestro:
+
+```bash
+curl -X POST http://localhost:8090/api/franchises/{franchiseId}/products \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Portatil"}'
+```
+
+Listar productos maestros:
+
+```bash
+curl http://localhost:8090/api/franchises/{franchiseId}/products
+```
+
+Asignar producto maestro a una sucursal:
 
 ```bash
 curl -X POST http://localhost:8090/api/franchises/{franchiseId}/branches/{branchId}/products \
   -H "Content-Type: application/json" \
-  -d '{"name":"Portatil","stock":15}'
+  -d '{"productId":"productId","stock":15}'
 ```
 
 Listar productos de una sucursal:
@@ -173,7 +218,22 @@ Respuesta:
 
 ```text
 src/main/java/com/franchise
-  application       casos de uso principales
-  domain            modelos, puertos y errores
-  infrastructure    adaptador de MongoDB y controladores REST
+  application
+    franchise       reglas para franquicias
+    branch          reglas para sucursales
+    product         reglas para productos maestros
+    inventory       reglas para inventario por sucursal
+  domain
+    model           modelos limpios del negocio
+    port            contratos que no dependen de Mongo
+    exception       errores del negocio
+  infrastructure
+    mongodb
+      document      documentos separados por coleccion
+      repository    repositorios reactivos de Spring Data
+      adapter       adaptadores que cumplen los puertos
+      mapper        conversion entre documentos y dominio
+    rest
+      dto           records agrupados por recurso
+      *Controller   endpoints separados por documento
 ```

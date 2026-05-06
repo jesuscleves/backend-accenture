@@ -1,131 +1,189 @@
 package com.franchise.infrastructure.rest;
 
-import com.franchise.application.FranchiseUseCase;
+import com.franchise.application.branch.BranchUseCase;
+import com.franchise.application.franchise.FranchiseUseCase;
+import com.franchise.application.inventory.BranchInventoryUseCase;
+import com.franchise.application.product.ProductUseCase;
 import com.franchise.domain.model.Branch;
 import com.franchise.domain.model.Franchise;
+import com.franchise.domain.model.Product;
+import com.franchise.testsupport.InMemoryBranchInventoryRepository;
+import com.franchise.testsupport.InMemoryBranchRepository;
 import com.franchise.testsupport.InMemoryFranchiseRepository;
-import org.junit.jupiter.api.BeforeEach;
+import com.franchise.testsupport.InMemoryProductRepository;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
 class FranchiseControllerTest {
 
-    // Cliente de prueba para llamar el controlador sin levantar servidor.
     private WebTestClient client;
-    private FranchiseUseCase useCase;
+    private FranchiseUseCase franchiseUseCase;
+    private BranchUseCase branchUseCase;
+    private ProductUseCase productUseCase;
+    private BranchInventoryUseCase inventoryUseCase;
 
-    // Prepara el controlador con datos en memoria.
+    // Prepara controladores separados con repositorios en memoria.
     @BeforeEach
     void setUp() {
-        useCase = new FranchiseUseCase(new InMemoryFranchiseRepository());
-        // WebTestClient permite probar las rutas HTTP.
-        client = WebTestClient.bindToController(new FranchiseController(useCase))
+        InMemoryFranchiseRepository franchiseRepository = new InMemoryFranchiseRepository();
+        InMemoryBranchRepository branchRepository = new InMemoryBranchRepository();
+        InMemoryProductRepository productRepository = new InMemoryProductRepository();
+        InMemoryBranchInventoryRepository inventoryRepository = new InMemoryBranchInventoryRepository();
+
+        franchiseUseCase = new FranchiseUseCase(franchiseRepository);
+        branchUseCase = new BranchUseCase(franchiseRepository, branchRepository);
+        productUseCase = new ProductUseCase(franchiseRepository, productRepository);
+        inventoryUseCase = new BranchInventoryUseCase(
+                franchiseRepository,
+                branchRepository,
+                productRepository,
+                inventoryRepository
+        );
+
+        client = WebTestClient.bindToController(
+                        new FranchiseController(franchiseUseCase),
+                        new BranchController(branchUseCase),
+                        new ProductController(productUseCase),
+                        new BranchInventoryController(inventoryUseCase)
+                )
                 .controllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
 
-    // Valida que la ruta cree una franquicia.
+    // Valida creacion de franquicia por HTTP.
     @Test
     void createsFranchiseFromHttp() {
-        // Se envia un JSON con el nombre.
         client.post()
                 .uri("/api/franchises")
                 .bodyValue(Map.of("name", "Tienda Principal"))
                 .exchange()
-                // La respuesta debe ser 201 y traer la franquicia creada.
                 .expectStatus().isCreated()
                 .expectBody()
                 .jsonPath("$.id").isNotEmpty()
-                .jsonPath("$.name").isEqualTo("Tienda Principal")
-                .jsonPath("$.branches").isArray();
+                .jsonPath("$.name").isEqualTo("Tienda Principal");
     }
 
-    // Valida que la ruta liste franquicias.
+    // Valida listado de franquicias por HTTP.
     @Test
     void findsAllFranchisesFromHttp() {
-        // Se crean datos antes de llamar el GET.
-        useCase.createFranchise("Tienda Principal")
-                .then(useCase.createFranchise("Tienda Secundaria"))
+        franchiseUseCase.createFranchise("Tienda Principal")
+                .then(franchiseUseCase.createFranchise("Tienda Secundaria"))
                 .block();
 
         client.get()
                 .uri("/api/franchises")
                 .exchange()
-                // La respuesta debe traer ambas franquicias.
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$[0].id").isNotEmpty()
-                .jsonPath("$[1].id").isNotEmpty();
+                .jsonPath("$[0].name").isEqualTo("Tienda Principal")
+                .jsonPath("$[1].name").isEqualTo("Tienda Secundaria");
     }
 
-    // Valida que la ruta consulte una franquicia por id.
+    // Valida creacion y listado de sucursales por HTTP.
     @Test
-    void findsFranchiseByIdFromHttp() {
-        // Se guarda una franquicia para poder consultar su id.
-        Franchise franchise = useCase.createFranchise("Tienda Principal").block();
+    void managesBranchesFromHttp() {
+        Franchise franchise = franchiseUseCase.createFranchise("Tienda Principal").block();
 
-        client.get()
-                .uri("/api/franchises/{franchiseId}", franchise.id())
+        client.post()
+                .uri("/api/franchises/{franchiseId}/branches", franchise.id())
+                .bodyValue(Map.of("name", "Norte"))
                 .exchange()
-                // La respuesta debe traer la franquicia consultada.
-                .expectStatus().isOk()
+                .expectStatus().isCreated()
                 .expectBody()
-                .jsonPath("$.id").isEqualTo(franchise.id())
-                .jsonPath("$.name").isEqualTo("Tienda Principal");
-    }
-
-    // Valida que la ruta liste sucursales.
-    @Test
-    void findsBranchesByFranchiseFromHttp() {
-        // Se crea una franquicia con una sucursal.
-        Franchise franchise = useCase.createFranchise("Tienda Principal")
-                .flatMap(saved -> useCase.addBranch(saved.id(), "Norte"))
-                .block();
+                .jsonPath("$.franchiseId").isEqualTo(franchise.id())
+                .jsonPath("$.name").isEqualTo("Norte");
 
         client.get()
                 .uri("/api/franchises/{franchiseId}/branches", franchise.id())
                 .exchange()
-                // La respuesta debe traer la sucursal creada.
                 .expectStatus().isOk()
                 .expectBody()
                 .jsonPath("$[0].name").isEqualTo("Norte");
     }
 
-    // Valida que la ruta liste productos.
+    // Valida creacion y listado de productos maestros por HTTP.
     @Test
-    void findsProductsByBranchFromHttp() {
-        // Se crea una franquicia, una sucursal y un producto.
-        Franchise franchise = useCase.createFranchise("Tienda Principal")
-                .flatMap(saved -> useCase.addBranch(saved.id(), "Norte"))
-                .flatMap(saved -> {
-                    Branch branch = saved.branches().getFirst();
-                    return useCase.addProduct(saved.id(), branch.id(), "Portatil", 7);
-                })
-                .block();
-        Branch branch = franchise.branches().getFirst();
+    void managesProductsFromHttp() {
+        Franchise franchise = franchiseUseCase.createFranchise("Tienda Principal").block();
+
+        client.post()
+                .uri("/api/franchises/{franchiseId}/products", franchise.id())
+                .bodyValue(Map.of("name", "Portatil"))
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody()
+                .jsonPath("$.franchiseId").isEqualTo(franchise.id())
+                .jsonPath("$.name").isEqualTo("Portatil");
 
         client.get()
-                .uri("/api/franchises/{franchiseId}/branches/{branchId}/products", franchise.id(), branch.id())
+                .uri("/api/franchises/{franchiseId}/products", franchise.id())
                 .exchange()
-                // La respuesta debe traer el producto creado.
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$[0].name").isEqualTo("Portatil")
-                .jsonPath("$[0].stock").isEqualTo(7);
+                .jsonPath("$[0].name").isEqualTo("Portatil");
     }
 
-    // Valida la respuesta cuando no existe una franquicia.
+    // Valida asignacion de producto a sucursal por HTTP.
+    @Test
+    void managesInventoryFromHttp() {
+        BaseData data = createBaseData();
+
+        client.post()
+                .uri("/api/franchises/{franchiseId}/branches/{branchId}/products", data.franchise().id(), data.branch().id())
+                .bodyValue(Map.of("productId", data.product().id(), "stock", 15))
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody()
+                .jsonPath("$.productName").isEqualTo("Portatil")
+                .jsonPath("$.stock").isEqualTo(15);
+
+        client.get()
+                .uri("/api/franchises/{franchiseId}/branches/{branchId}/products", data.franchise().id(), data.branch().id())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$[0].productName").isEqualTo("Portatil");
+    }
+
+    // Valida consulta de mayor stock por sucursal por HTTP.
+    @Test
+    void findsTopStockProductsFromHttp() {
+        BaseData data = createBaseData();
+        inventoryUseCase.addProductToBranch(data.franchise().id(), data.branch().id(), data.product().id(), 15).block();
+
+        client.get()
+                .uri("/api/franchises/{franchiseId}/top-stock-products", data.franchise().id())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$[0].branchName").isEqualTo("Norte")
+                .jsonPath("$[0].productName").isEqualTo("Portatil")
+                .jsonPath("$[0].stock").isEqualTo(15);
+    }
+
+    // Valida respuesta 404 en franquicia inexistente.
     @Test
     void returnsNotFoundWhenFranchiseDoesNotExist() {
-        // Se intenta crear una sucursal usando un id que no existe.
-        client.post()
-                .uri("/api/franchises/no-existe/branches")
-                .bodyValue(Map.of("name", "Norte"))
+        client.get()
+                .uri("/api/franchises/no-existe")
                 .exchange()
-                // La API debe responder 404 con mensaje en espanol.
                 .expectStatus().isNotFound()
                 .expectBody()
                 .jsonPath("$.message").isEqualTo("Franquicia no encontrada");
+    }
+
+    // Crea datos base para pruebas de inventario.
+    private BaseData createBaseData() {
+        Franchise franchise = franchiseUseCase.createFranchise("Tienda Principal").block();
+        Branch branch = branchUseCase.createBranch(franchise.id(), "Norte").block();
+        Product product = productUseCase.createProduct(franchise.id(), "Portatil").block();
+
+        return new BaseData(franchise, branch, product);
+    }
+
+    // Agrupa datos base usados por las pruebas HTTP.
+    private record BaseData(Franchise franchise, Branch branch, Product product) {
     }
 }

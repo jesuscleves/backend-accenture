@@ -3,6 +3,7 @@ package com.franchise.infrastructure.rest;
 import com.franchise.domain.exception.BadRequestException;
 import com.franchise.domain.exception.NotFoundException;
 import com.franchise.infrastructure.rest.dto.ErrorResponse;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.support.WebExchangeBindException;
@@ -25,6 +26,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleBadRequest(RuntimeException exception) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErrorResponse(exception.getMessage()));
+    }
+
+    // Respuesta cuando Mongo rechaza un dato duplicado por indice unico.
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateKey() {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse("El registro ya existe"));
     }
 
     // Respuesta cuando falla una validacion del cuerpo JSON.
