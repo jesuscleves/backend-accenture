@@ -1,0 +1,31 @@
+package com.franchise.infrastructure.mongodb;
+
+import com.franchise.domain.model.Franchise;
+import com.franchise.domain.port.FranchiseRepositoryPort;
+import com.franchise.infrastructure.mongodb.repository.ReactiveFranchiseMongoRepository;
+import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
+
+@Component
+public class FranchiseMongoAdapter implements FranchiseRepositoryPort {
+
+    private final ReactiveFranchiseMongoRepository repository;
+    private final FranchiseMapper mapper;
+
+    public FranchiseMongoAdapter(ReactiveFranchiseMongoRepository repository, FranchiseMapper mapper) {
+        this.repository = repository;
+        this.mapper = mapper;
+    }
+
+    @Override
+    public Mono<Franchise> save(Franchise franchise) {
+        return repository.save(mapper.toDocument(franchise))
+                .map(mapper::toDomain);
+    }
+
+    @Override
+    public Mono<Franchise> findById(String id) {
+        return repository.findById(id)
+                .map(mapper::toDomain);
+    }
+}

@@ -1,0 +1,12 @@
+.idea/
+target/
+.mvn/
+mvnw
+mvnw.cmd
+.env
+*.log
+*.class
+infra/terraform/.terraform/
+infra/terraform/.terraform.lock.hcl
+infra/terraform/terraform.tfstate
+infra/terraform/terraform.tfstate.backup

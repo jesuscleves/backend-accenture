@@ -1,0 +1,14 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: franchise-api
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:${SPRING_MONGODB_URI:${MONGO_URI:mongodb://localhost:27017/franchise_db?directConnection=true}}}
+      database: ${SPRING_DATA_MONGODB_DATABASE:${SPRING_MONGODB_DATABASE:${MONGO_DATABASE:franchise_db}}}
+
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}
