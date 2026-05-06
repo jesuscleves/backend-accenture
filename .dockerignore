@@ -1,7 +1,12 @@
+# Build local de Maven.
 target/
+# Configuracion local del IDE.
 .idea/
+# Historial de Git no se copia a la imagen.
 .git/
+# Variables locales no se copian a Docker.
 .env
+# Estado local de Terraform no se copia a Docker.
 infra/terraform/.terraform/
 infra/terraform/terraform.tfstate
 infra/terraform/terraform.tfstate.backup

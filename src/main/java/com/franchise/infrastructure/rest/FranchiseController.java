@@ -24,30 +24,36 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/franchises")
 public class FranchiseController {
 
+    // Caso de uso que contiene las reglas de la aplicacion.
     private final FranchiseUseCase useCase;
 
+    // Spring entrega el caso de uso cuando crea el controlador.
     public FranchiseController(FranchiseUseCase useCase) {
         this.useCase = useCase;
     }
 
-    // Las rutas reciben la solicitud y entregan la respuesta en JSON.
+    // Crea una franquicia nueva con el nombre recibido.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Mono<FranchiseResponse> createFranchise(@Valid @RequestBody NameRequest request) {
+        // Se llama el caso de uso y se prepara la respuesta final.
         return useCase.createFranchise(request.name())
                 .map(FranchiseResponse::from);
     }
 
+    // Agrega una sucursal a una franquicia ya guardada.
     @PostMapping("/{franchiseId}/branches")
     @ResponseStatus(HttpStatus.CREATED)
     public Mono<FranchiseResponse> addBranch(
             @PathVariable String franchiseId,
             @Valid @RequestBody NameRequest request
     ) {
+        // El id viene en la ruta y el nombre viene en el cuerpo JSON.
         return useCase.addBranch(franchiseId, request.name())
                 .map(FranchiseResponse::from);
     }
 
+    // Agrega un producto dentro de una sucursal.
     @PostMapping("/{franchiseId}/branches/{branchId}/products")
     @ResponseStatus(HttpStatus.CREATED)
     public Mono<FranchiseResponse> addProduct(
@@ -55,20 +61,24 @@ public class FranchiseController {
             @PathVariable String branchId,
             @Valid @RequestBody ProductRequest request
     ) {
+        // El producto necesita nombre y stock inicial.
         return useCase.addProduct(franchiseId, branchId, request.name(), request.stock())
                 .map(FranchiseResponse::from);
     }
 
+    // Elimina un producto de una sucursal.
     @DeleteMapping("/{franchiseId}/branches/{branchId}/products/{productId}")
     public Mono<FranchiseResponse> deleteProduct(
             @PathVariable String franchiseId,
             @PathVariable String branchId,
             @PathVariable String productId
     ) {
+        // Se retorna la franquicia con el producto ya quitado.
         return useCase.deleteProduct(franchiseId, branchId, productId)
                 .map(FranchiseResponse::from);
     }
 
+    // Cambia el stock de un producto.
     @PatchMapping("/{franchiseId}/branches/{branchId}/products/{productId}/stock")
     public Mono<FranchiseResponse> updateProductStock(
             @PathVariable String franchiseId,
@@ -76,35 +86,43 @@ public class FranchiseController {
             @PathVariable String productId,
             @Valid @RequestBody StockRequest request
     ) {
+        // Solo se modifica la cantidad de stock.
         return useCase.updateProductStock(franchiseId, branchId, productId, request.stock())
                 .map(FranchiseResponse::from);
     }
 
+    // Lista el producto con mas stock de cada sucursal.
     @GetMapping("/{franchiseId}/top-stock-products")
     public Flux<TopStockProductResponse> findTopStockProductsByBranch(@PathVariable String franchiseId) {
+        // La respuesta sale como lista reactiva.
         return useCase.findTopStockProductsByBranch(franchiseId)
                 .map(TopStockProductResponse::from);
     }
 
+    // Cambia el nombre de una franquicia.
     @PatchMapping("/{franchiseId}/name")
     public Mono<FranchiseResponse> updateFranchiseName(
             @PathVariable String franchiseId,
             @Valid @RequestBody NameRequest request
     ) {
+        // Se conserva el resto de datos de la franquicia.
         return useCase.updateFranchiseName(franchiseId, request.name())
                 .map(FranchiseResponse::from);
     }
 
+    // Cambia el nombre de una sucursal.
     @PatchMapping("/{franchiseId}/branches/{branchId}/name")
     public Mono<FranchiseResponse> updateBranchName(
             @PathVariable String franchiseId,
             @PathVariable String branchId,
             @Valid @RequestBody NameRequest request
     ) {
+        // Se busca la sucursal dentro de la franquicia indicada.
         return useCase.updateBranchName(franchiseId, branchId, request.name())
                 .map(FranchiseResponse::from);
     }
 
+    // Cambia el nombre de un producto.
     @PatchMapping("/{franchiseId}/branches/{branchId}/products/{productId}/name")
     public Mono<FranchiseResponse> updateProductName(
             @PathVariable String franchiseId,
@@ -112,6 +130,7 @@ public class FranchiseController {
             @PathVariable String productId,
             @Valid @RequestBody NameRequest request
     ) {
+        // Se busca el producto dentro de la sucursal indicada.
         return useCase.updateProductName(franchiseId, branchId, productId, request.name())
                 .map(FranchiseResponse::from);
     }

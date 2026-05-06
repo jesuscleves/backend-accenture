@@ -1,14 +1,19 @@
 server:
+  # Puerto de la aplicacion. Se puede cambiar por variable de entorno.
   port: ${SERVER_PORT:8080}
 
 spring:
   application:
+    # Nombre visible de la aplicacion.
     name: franchise-api
   data:
     mongodb:
+      # URI de Mongo. Acepta varios nombres de variable para facilitar Docker o nube.
       uri: ${SPRING_DATA_MONGODB_URI:${SPRING_MONGODB_URI:${MONGO_URI:mongodb://localhost:27017/franchise_db?directConnection=true}}}
+      # Nombre de la base de datos usada por la API.
       database: ${SPRING_DATA_MONGODB_DATABASE:${SPRING_MONGODB_DATABASE:${MONGO_DATABASE:franchise_db}}}
 
 logging:
   level:
+    # Nivel general de logs.
     root: ${LOG_LEVEL:INFO}

@@ -16,17 +16,22 @@ import reactor.test.StepVerifier;
 
 class FranchiseUseCaseTest {
 
+    // Caso de uso probado sin base de datos real.
     private FranchiseUseCase useCase;
 
+    // Antes de cada prueba se crea un repositorio en memoria.
     @BeforeEach
     void setUp() {
         useCase = new FranchiseUseCase(new InMemoryFranchiseRepository());
     }
 
+    // Valida que se pueda crear una franquicia sin sucursales.
     @Test
     void createsFranchiseWithoutBranches() {
+        // StepVerifier revisa el resultado reactivo.
         StepVerifier.create(useCase.createFranchise(" Tienda Principal "))
                 .assertNext(franchise -> {
+                    // El nombre se limpia y el id se genera.
                     assertThat(franchise.id()).isNotBlank();
                     assertThat(franchise.name()).isEqualTo("Tienda Principal");
                     assertThat(franchise.branches()).isEmpty();
@@ -34,20 +39,25 @@ class FranchiseUseCaseTest {
                 .verifyComplete();
     }
 
+    // Valida el flujo de agregar sucursal, producto y cambiar stock.
     @Test
     void addsBranchAndProductThenUpdatesStock() {
+        // El flujo encadena operaciones reactivas.
         Mono<Franchise> flow = useCase.createFranchise("Tienda Principal")
                 .flatMap(franchise -> useCase.addBranch(franchise.id(), "Norte"))
                 .flatMap(franchise -> {
+                    // Se toma el id generado para crear el producto.
                     String branchId = branchIdByName(franchise, "Norte");
                     return useCase.addProduct(franchise.id(), branchId, "Portatil", 4);
                 })
                 .flatMap(franchise -> {
+                    // Se toma el producto creado para cambiar el stock.
                     Branch branch = branchByName(franchise, "Norte");
                     String productId = productIdByName(branch, "Portatil");
                     return useCase.updateProductStock(franchise.id(), branch.id(), productId, 12);
                 });
 
+        // El stock final debe ser el nuevo valor.
         StepVerifier.create(flow)
                 .assertNext(franchise -> {
                     Branch branch = branchByName(franchise, "Norte");
@@ -58,8 +68,10 @@ class FranchiseUseCaseTest {
                 .verifyComplete();
     }
 
+    // Valida que un producto pueda eliminarse de una sucursal.
     @Test
     void deletesProductFromBranch() {
+        // Se crean dos productos para confirmar que solo se borra uno.
         Mono<Franchise> flow = useCase.createFranchise("Tienda Principal")
                 .flatMap(franchise -> useCase.addBranch(franchise.id(), "Norte"))
                 .flatMap(franchise -> {
@@ -71,11 +83,13 @@ class FranchiseUseCaseTest {
                     return useCase.addProduct(franchise.id(), branchId, "Raton", 20);
                 })
                 .flatMap(franchise -> {
+                    // Se elimina el producto Portatil.
                     Branch branch = branchByName(franchise, "Norte");
                     String productId = productIdByName(branch, "Portatil");
                     return useCase.deleteProduct(franchise.id(), branch.id(), productId);
                 });
 
+        // Solo debe quedar el producto Raton.
         StepVerifier.create(flow)
                 .assertNext(franchise -> {
                     Branch branch = branchByName(franchise, "Norte");
@@ -87,24 +101,30 @@ class FranchiseUseCaseTest {
                 .verifyComplete();
     }
 
+    // Valida la consulta del producto con mayor stock por sucursal.
     @Test
     void returnsTopStockProductForEachBranch() {
+        // Se crean dos sucursales y productos con stocks diferentes.
         Mono<List<TopStockProduct>> flow = useCase.createFranchise("Tienda Principal")
                 .flatMap(franchise -> useCase.addBranch(franchise.id(), "Norte"))
                 .flatMap(franchise -> {
+                    // Se guarda el id de cada sucursal para usarlo despues.
                     String northId = branchIdByName(franchise, "Norte");
                     return useCase.addBranch(franchise.id(), "Sur")
                             .map(updated -> new TestContext(updated.id(), northId, branchIdByName(updated, "Sur")));
                 })
+                // En Norte gana Caja grande.
                 .flatMap(context -> useCase.addProduct(context.franchiseId(), context.northId(), "Caja pequena", 2)
                         .thenReturn(context))
                 .flatMap(context -> useCase.addProduct(context.franchiseId(), context.northId(), "Caja grande", 10)
                         .thenReturn(context))
+                // En Sur queda Escritorio como mayor stock.
                 .flatMap(context -> useCase.addProduct(context.franchiseId(), context.southId(), "Escritorio", 5)
                         .thenReturn(context))
                 .flatMapMany(context -> useCase.findTopStockProductsByBranch(context.franchiseId()))
                 .collectList();
 
+        // La consulta debe traer un producto ganador por sucursal.
         StepVerifier.create(flow)
                 .assertNext(products -> {
                     assertThat(products)
@@ -117,8 +137,10 @@ class FranchiseUseCaseTest {
                 .verifyComplete();
     }
 
+    // Valida que no se acepte stock negativo.
     @Test
     void rejectsNegativeStock() {
+        // El producto se intenta crear con stock menor que cero.
         Mono<Franchise> flow = useCase.createFranchise("Tienda Principal")
                 .flatMap(franchise -> useCase.addBranch(franchise.id(), "Norte"))
                 .flatMap(franchise -> useCase.addProduct(
@@ -128,15 +150,18 @@ class FranchiseUseCaseTest {
                         -1
                 ));
 
+        // La regla debe responder con error de solicitud.
         StepVerifier.create(flow)
                 .expectError(BadRequestException.class)
                 .verify();
     }
 
+    // Busca el id de una sucursal por nombre.
     private String branchIdByName(Franchise franchise, String name) {
         return branchByName(franchise, name).id();
     }
 
+    // Busca una sucursal por nombre dentro de la franquicia.
     private Branch branchByName(Franchise franchise, String name) {
         return franchise.branches().stream()
                 .filter(branch -> branch.name().equals(name))
@@ -144,10 +169,12 @@ class FranchiseUseCaseTest {
                 .orElseThrow();
     }
 
+    // Busca el id de un producto por nombre.
     private String productIdByName(Branch branch, String name) {
         return productByName(branch, name).id();
     }
 
+    // Busca un producto por nombre dentro de la sucursal.
     private Product productByName(Branch branch, String name) {
         return branch.products().stream()
                 .filter(product -> product.name().equals(name))
@@ -155,6 +182,7 @@ class FranchiseUseCaseTest {
                 .orElseThrow();
     }
 
+    // Guarda ids usados durante la prueba de mayor stock.
     private record TestContext(String franchiseId, String northId, String southId) {
     }
 }

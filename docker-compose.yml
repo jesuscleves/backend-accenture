@@ -1,26 +1,38 @@
 services:
   mongodb:
+    # Base de datos usada por la API.
     image: mongo:7.0
     container_name: franchise-mongodb
     ports:
+      # Puerto local configurable para evitar choques con otros Mongo.
       - "${MONGO_PORT:-28017}:27017"
     volumes:
+      # Volumen para conservar datos entre reinicios.
       - mongo_data:/data/db
     environment:
+      # Base de datos inicial.
       MONGO_INITDB_DATABASE: franchise_db
 
   api:
+    # Construye la API usando el Dockerfile del proyecto.
     build: .
     container_name: franchise-api
     depends_on:
+      # Mongo debe iniciar antes de la API.
       - mongodb
     ports:
+      # Puerto local configurable para evitar choques con otros servicios.
       - "${API_PORT:-8090}:8080"
     environment:
+      # Puerto interno de Spring Boot.
       SERVER_PORT: 8080
+      # Dentro de Docker se usa el nombre del servicio Mongo.
       SPRING_MONGODB_URI: mongodb://mongodb:27017/franchise_db?directConnection=true
+      # Base de datos usada por la API.
       SPRING_MONGODB_DATABASE: franchise_db
+      # Nivel de logs por defecto.
       LOG_LEVEL: INFO
 
 volumes:
+  # Volumen manejado por Docker para Mongo.
   mongo_data:

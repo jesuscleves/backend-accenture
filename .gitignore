@@ -1,11 +1,17 @@
+# Archivos del IDE local.
 .idea/
+# Resultado de compilacion de Maven.
 target/
+# Wrapper de Maven si se genera despues.
 .mvn/
 mvnw
 mvnw.cmd
+# Variables locales que no deben subirse.
 .env
+# Logs y clases compiladas.
 *.log
 *.class
+# Estado local de Terraform.
 infra/terraform/.terraform/
 infra/terraform/.terraform.lock.hcl
 infra/terraform/terraform.tfstate
