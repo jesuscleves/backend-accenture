@@ -7,4 +7,5 @@ public record BranchDocument(
         String name,
         List<ProductDocument> products
 ) {
+    // Forma en la que Mongo guarda una sucursal.
 }

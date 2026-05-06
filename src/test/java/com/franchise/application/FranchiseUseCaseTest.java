@@ -25,10 +25,10 @@ class FranchiseUseCaseTest {
 
     @Test
     void createsFranchiseWithoutBranches() {
-        StepVerifier.create(useCase.createFranchise(" Main Store "))
+        StepVerifier.create(useCase.createFranchise(" Tienda Principal "))
                 .assertNext(franchise -> {
                     assertThat(franchise.id()).isNotBlank();
-                    assertThat(franchise.name()).isEqualTo("Main Store");
+                    assertThat(franchise.name()).isEqualTo("Tienda Principal");
                     assertThat(franchise.branches()).isEmpty();
                 })
                 .verifyComplete();
@@ -36,22 +36,22 @@ class FranchiseUseCaseTest {
 
     @Test
     void addsBranchAndProductThenUpdatesStock() {
-        Mono<Franchise> flow = useCase.createFranchise("Main Store")
-                .flatMap(franchise -> useCase.addBranch(franchise.id(), "North"))
+        Mono<Franchise> flow = useCase.createFranchise("Tienda Principal")
+                .flatMap(franchise -> useCase.addBranch(franchise.id(), "Norte"))
                 .flatMap(franchise -> {
-                    String branchId = branchIdByName(franchise, "North");
-                    return useCase.addProduct(franchise.id(), branchId, "Laptop", 4);
+                    String branchId = branchIdByName(franchise, "Norte");
+                    return useCase.addProduct(franchise.id(), branchId, "Portatil", 4);
                 })
                 .flatMap(franchise -> {
-                    Branch branch = branchByName(franchise, "North");
-                    String productId = productIdByName(branch, "Laptop");
+                    Branch branch = branchByName(franchise, "Norte");
+                    String productId = productIdByName(branch, "Portatil");
                     return useCase.updateProductStock(franchise.id(), branch.id(), productId, 12);
                 });
 
         StepVerifier.create(flow)
                 .assertNext(franchise -> {
-                    Branch branch = branchByName(franchise, "North");
-                    Product product = productByName(branch, "Laptop");
+                    Branch branch = branchByName(franchise, "Norte");
+                    Product product = productByName(branch, "Portatil");
 
                     assertThat(product.stock()).isEqualTo(12);
                 })
@@ -60,47 +60,47 @@ class FranchiseUseCaseTest {
 
     @Test
     void deletesProductFromBranch() {
-        Mono<Franchise> flow = useCase.createFranchise("Main Store")
-                .flatMap(franchise -> useCase.addBranch(franchise.id(), "North"))
+        Mono<Franchise> flow = useCase.createFranchise("Tienda Principal")
+                .flatMap(franchise -> useCase.addBranch(franchise.id(), "Norte"))
                 .flatMap(franchise -> {
-                    String branchId = branchIdByName(franchise, "North");
-                    return useCase.addProduct(franchise.id(), branchId, "Laptop", 4);
+                    String branchId = branchIdByName(franchise, "Norte");
+                    return useCase.addProduct(franchise.id(), branchId, "Portatil", 4);
                 })
                 .flatMap(franchise -> {
-                    String branchId = branchIdByName(franchise, "North");
-                    return useCase.addProduct(franchise.id(), branchId, "Mouse", 20);
+                    String branchId = branchIdByName(franchise, "Norte");
+                    return useCase.addProduct(franchise.id(), branchId, "Raton", 20);
                 })
                 .flatMap(franchise -> {
-                    Branch branch = branchByName(franchise, "North");
-                    String productId = productIdByName(branch, "Laptop");
+                    Branch branch = branchByName(franchise, "Norte");
+                    String productId = productIdByName(branch, "Portatil");
                     return useCase.deleteProduct(franchise.id(), branch.id(), productId);
                 });
 
         StepVerifier.create(flow)
                 .assertNext(franchise -> {
-                    Branch branch = branchByName(franchise, "North");
+                    Branch branch = branchByName(franchise, "Norte");
 
                     assertThat(branch.products())
                             .extracting(Product::name)
-                            .containsExactly("Mouse");
+                            .containsExactly("Raton");
                 })
                 .verifyComplete();
     }
 
     @Test
     void returnsTopStockProductForEachBranch() {
-        Mono<List<TopStockProduct>> flow = useCase.createFranchise("Main Store")
-                .flatMap(franchise -> useCase.addBranch(franchise.id(), "North"))
+        Mono<List<TopStockProduct>> flow = useCase.createFranchise("Tienda Principal")
+                .flatMap(franchise -> useCase.addBranch(franchise.id(), "Norte"))
                 .flatMap(franchise -> {
-                    String northId = branchIdByName(franchise, "North");
-                    return useCase.addBranch(franchise.id(), "South")
-                            .map(updated -> new TestContext(updated.id(), northId, branchIdByName(updated, "South")));
+                    String northId = branchIdByName(franchise, "Norte");
+                    return useCase.addBranch(franchise.id(), "Sur")
+                            .map(updated -> new TestContext(updated.id(), northId, branchIdByName(updated, "Sur")));
                 })
-                .flatMap(context -> useCase.addProduct(context.franchiseId(), context.northId(), "Small Box", 2)
+                .flatMap(context -> useCase.addProduct(context.franchiseId(), context.northId(), "Caja pequena", 2)
                         .thenReturn(context))
-                .flatMap(context -> useCase.addProduct(context.franchiseId(), context.northId(), "Big Box", 10)
+                .flatMap(context -> useCase.addProduct(context.franchiseId(), context.northId(), "Caja grande", 10)
                         .thenReturn(context))
-                .flatMap(context -> useCase.addProduct(context.franchiseId(), context.southId(), "Desk", 5)
+                .flatMap(context -> useCase.addProduct(context.franchiseId(), context.southId(), "Escritorio", 5)
                         .thenReturn(context))
                 .flatMapMany(context -> useCase.findTopStockProductsByBranch(context.franchiseId()))
                 .collectList();
@@ -109,22 +109,22 @@ class FranchiseUseCaseTest {
                 .assertNext(products -> {
                     assertThat(products)
                             .extracting(TopStockProduct::productName)
-                            .containsExactlyInAnyOrder("Big Box", "Desk");
+                            .containsExactlyInAnyOrder("Caja grande", "Escritorio");
                     assertThat(products)
                             .extracting(TopStockProduct::branchName)
-                            .containsExactlyInAnyOrder("North", "South");
+                            .containsExactlyInAnyOrder("Norte", "Sur");
                 })
                 .verifyComplete();
     }
 
     @Test
     void rejectsNegativeStock() {
-        Mono<Franchise> flow = useCase.createFranchise("Main Store")
-                .flatMap(franchise -> useCase.addBranch(franchise.id(), "North"))
+        Mono<Franchise> flow = useCase.createFranchise("Tienda Principal")
+                .flatMap(franchise -> useCase.addBranch(franchise.id(), "Norte"))
                 .flatMap(franchise -> useCase.addProduct(
                         franchise.id(),
-                        branchIdByName(franchise, "North"),
-                        "Laptop",
+                        branchIdByName(franchise, "Norte"),
+                        "Portatil",
                         -1
                 ));
 

@@ -10,6 +10,7 @@ public record TopStockProductResponse(
         int stock
 ) {
 
+    // Convierte el mayor stock en la respuesta de la API.
     public static TopStockProductResponse from(TopStockProduct product) {
         return new TopStockProductResponse(
                 product.branchId(),

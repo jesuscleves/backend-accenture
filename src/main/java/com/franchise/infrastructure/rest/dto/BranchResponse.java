@@ -9,6 +9,7 @@ public record BranchResponse(
         List<ProductResponse> products
 ) {
 
+    // Convierte la sucursal en la respuesta de la API.
     public static BranchResponse from(Branch branch) {
         return new BranchResponse(
                 branch.id(),

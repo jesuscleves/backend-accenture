@@ -17,12 +17,14 @@ public class FranchiseMongoAdapter implements FranchiseRepositoryPort {
         this.mapper = mapper;
     }
 
+    // Guarda la franquicia usando el repositorio reactivo de Mongo.
     @Override
     public Mono<Franchise> save(Franchise franchise) {
         return repository.save(mapper.toDocument(franchise))
                 .map(mapper::toDomain);
     }
 
+    // Busca una franquicia por id en Mongo.
     @Override
     public Mono<Franchise> findById(String id) {
         return repository.findById(id)

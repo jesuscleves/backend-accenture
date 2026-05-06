@@ -15,7 +15,7 @@
     <artifactId>franchise-api</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>franchise-api</name>
-    <description>Reactive API for franchises, branches and products</description>
+    <description>API reactiva para franquicias, sucursales y productos</description>
 
     <properties>
         <java.version>21</java.version>

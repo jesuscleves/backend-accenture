@@ -9,6 +9,7 @@ public record FranchiseResponse(
         List<BranchResponse> branches
 ) {
 
+    // Convierte la franquicia en la respuesta de la API.
     public static FranchiseResponse from(Franchise franchise) {
         return new FranchiseResponse(
                 franchise.id(),

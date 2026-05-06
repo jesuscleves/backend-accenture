@@ -13,32 +13,36 @@ import org.springframework.web.server.ServerWebInputException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // Respuesta cuando no se encuentra un dato.
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(NotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ErrorResponse(exception.getMessage()));
     }
 
+    // Respuesta cuando la solicitud llega con datos incorrectos.
     @ExceptionHandler({BadRequestException.class, IllegalArgumentException.class})
     public ResponseEntity<ErrorResponse> handleBadRequest(RuntimeException exception) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErrorResponse(exception.getMessage()));
     }
 
+    // Respuesta cuando falla una validacion del cuerpo JSON.
     @ExceptionHandler(WebExchangeBindException.class)
     public ResponseEntity<ErrorResponse> handleValidation(WebExchangeBindException exception) {
         String message = exception.getFieldErrors().stream()
                 .findFirst()
-                .map(error -> error.getDefaultMessage() == null ? "Invalid request" : error.getDefaultMessage())
-                .orElse("Invalid request");
+                .map(error -> error.getDefaultMessage() == null ? "Solicitud invalida" : error.getDefaultMessage())
+                .orElse("Solicitud invalida");
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErrorResponse(message));
     }
 
+    // Respuesta cuando el JSON no se puede leer.
     @ExceptionHandler(ServerWebInputException.class)
     public ResponseEntity<ErrorResponse> handleBodyError(ServerWebInputException exception) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse("Invalid request body"));
+                .body(new ErrorResponse("Cuerpo de la solicitud invalido"));
     }
 }

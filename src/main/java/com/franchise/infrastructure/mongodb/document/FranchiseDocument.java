@@ -10,4 +10,5 @@ public record FranchiseDocument(
         String name,
         List<BranchDocument> branches
 ) {
+    // Documento principal que queda en la coleccion de Mongo.
 }

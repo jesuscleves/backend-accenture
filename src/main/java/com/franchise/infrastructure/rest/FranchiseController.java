@@ -30,7 +30,7 @@ public class FranchiseController {
         this.useCase = useCase;
     }
 
-    // HTTP routes call the use cases and turn the answer into JSON.
+    // Las rutas reciben la solicitud y entregan la respuesta en JSON.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Mono<FranchiseResponse> createFranchise(@Valid @RequestBody NameRequest request) {

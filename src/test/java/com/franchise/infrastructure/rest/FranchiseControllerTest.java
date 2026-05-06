@@ -23,23 +23,23 @@ class FranchiseControllerTest {
     void createsFranchiseFromHttp() {
         client.post()
                 .uri("/api/franchises")
-                .bodyValue(Map.of("name", "Main Store"))
+                .bodyValue(Map.of("name", "Tienda Principal"))
                 .exchange()
                 .expectStatus().isCreated()
                 .expectBody()
                 .jsonPath("$.id").isNotEmpty()
-                .jsonPath("$.name").isEqualTo("Main Store")
+                .jsonPath("$.name").isEqualTo("Tienda Principal")
                 .jsonPath("$.branches").isArray();
     }
 
     @Test
     void returnsNotFoundWhenFranchiseDoesNotExist() {
         client.post()
-                .uri("/api/franchises/not-found/branches")
-                .bodyValue(Map.of("name", "North"))
+                .uri("/api/franchises/no-existe/branches")
+                .bodyValue(Map.of("name", "Norte"))
                 .exchange()
                 .expectStatus().isNotFound()
                 .expectBody()
-                .jsonPath("$.message").isEqualTo("Franchise not found");
+                .jsonPath("$.message").isEqualTo("Franquicia no encontrada");
     }
 }

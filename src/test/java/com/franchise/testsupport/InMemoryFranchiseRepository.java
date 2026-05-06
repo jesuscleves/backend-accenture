@@ -8,6 +8,7 @@ import reactor.core.publisher.Mono;
 
 public class InMemoryFranchiseRepository implements FranchiseRepositoryPort {
 
+    // Mapa sencillo para probar sin levantar Mongo.
     private final Map<String, Franchise> data = new ConcurrentHashMap<>();
 
     @Override

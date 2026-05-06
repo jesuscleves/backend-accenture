@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class FranchiseMapper {
 
+    // Convierte el modelo de negocio al formato que guarda Mongo.
     public FranchiseDocument toDocument(Franchise franchise) {
         return new FranchiseDocument(
                 franchise.id(),
@@ -20,6 +21,7 @@ public class FranchiseMapper {
         );
     }
 
+    // Convierte el documento de Mongo al modelo de negocio.
     public Franchise toDomain(FranchiseDocument document) {
         return new Franchise(
                 document.id(),

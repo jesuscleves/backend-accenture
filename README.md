@@ -1,12 +1,12 @@
-# Franchise API
+# API de franquicias
 
 API reactiva en Spring Boot para manejar franquicias, sucursales y productos.
 
-## Stack
+## Tecnologias
 
 - Java 21
 - Spring Boot WebFlux
-- MongoDB Reactive
+- MongoDB reactivo
 - Maven
 - Docker
 - Terraform para levantar MongoDB local como infraestructura
@@ -15,26 +15,26 @@ API reactiva en Spring Boot para manejar franquicias, sucursales y productos.
 
 La aplicacion no tiene credenciales fijas. Se configura con variables:
 
-| Variable | Default |
+| Variable | Valor por defecto |
 | --- | --- |
-| `API_PORT` | `8090` for Docker API host port |
-| `SERVER_PORT` | `8080` inside the app |
-| `MONGO_PORT` | `28017` for Docker Mongo host port |
+| `API_PORT` | `8090`, puerto publicado por Docker para la API |
+| `SERVER_PORT` | `8080`, puerto interno de la aplicacion |
+| `MONGO_PORT` | `28017`, puerto publicado por Docker para Mongo |
 | `SPRING_MONGODB_URI` | `mongodb://localhost:27017/franchise_db?directConnection=true` |
 | `SPRING_MONGODB_DATABASE` | `franchise_db` |
 | `LOG_LEVEL` | `INFO` |
 
 Tambien acepta `SPRING_DATA_MONGODB_URI`, `SPRING_DATA_MONGODB_DATABASE`, `MONGO_URI` y `MONGO_DATABASE`.
 
-El `.env.example` usa `28017` porque es el puerto publicado por Mongo cuando se levanta con Docker o Terraform.
+El archivo `.env.example` usa `28017` porque es el puerto publicado por Mongo cuando se levanta con Docker o Terraform.
 
-## Run with Docker
+## Ejecucion con Docker
 
 ```bash
 docker compose up --build
 ```
 
-La API queda en:
+La API queda disponible en:
 
 ```text
 http://localhost:8090
@@ -42,7 +42,13 @@ http://localhost:8090
 
 En Docker Compose, la API se publica como `localhost:8090` y Mongo como `localhost:28017` para evitar choques con servicios locales en `8080` o `27017`. Dentro de Docker la API usa `mongodb://mongodb:27017/franchise_db?directConnection=true`.
 
-## Run tests
+Para detener los contenedores:
+
+```bash
+docker compose down -v
+```
+
+## Pruebas
 
 Si tienes Maven instalado:
 
@@ -50,13 +56,13 @@ Si tienes Maven instalado:
 mvn test
 ```
 
-Si no tienes Maven instalado, puedes correrlo con Docker:
+Si no tienes Maven instalado, puedes correr las pruebas con Docker:
 
 ```bash
 docker run --rm -v "${PWD}:/workspace" -w /workspace maven:3.9.9-eclipse-temurin-21 mvn test
 ```
 
-## Run only Mongo with Terraform
+## Mongo con Terraform
 
 ```bash
 cd infra/terraform
@@ -67,47 +73,47 @@ terraform output mongodb_uri
 
 Luego ejecuta la aplicacion usando el valor de `mongodb_uri` en `SPRING_MONGODB_URI`.
 
-## Endpoints
+## Rutas
 
-| Method | Path | Description |
+| Metodo | Ruta | Descripcion |
 | --- | --- | --- |
-| `POST` | `/api/franchises` | Create franchise |
-| `POST` | `/api/franchises/{franchiseId}/branches` | Add branch |
-| `POST` | `/api/franchises/{franchiseId}/branches/{branchId}/products` | Add product |
-| `DELETE` | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}` | Delete product |
-| `PATCH` | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock` | Update stock |
-| `GET` | `/api/franchises/{franchiseId}/top-stock-products` | Top stock product by branch |
-| `PATCH` | `/api/franchises/{franchiseId}/name` | Update franchise name |
-| `PATCH` | `/api/franchises/{franchiseId}/branches/{branchId}/name` | Update branch name |
-| `PATCH` | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name` | Update product name |
+| `POST` | `/api/franchises` | Crear una franquicia |
+| `POST` | `/api/franchises/{franchiseId}/branches` | Agregar una sucursal |
+| `POST` | `/api/franchises/{franchiseId}/branches/{branchId}/products` | Agregar un producto |
+| `DELETE` | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}` | Eliminar un producto |
+| `PATCH` | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock` | Actualizar el stock |
+| `GET` | `/api/franchises/{franchiseId}/top-stock-products` | Consultar el producto con mas stock por sucursal |
+| `PATCH` | `/api/franchises/{franchiseId}/name` | Actualizar el nombre de la franquicia |
+| `PATCH` | `/api/franchises/{franchiseId}/branches/{branchId}/name` | Actualizar el nombre de la sucursal |
+| `PATCH` | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name` | Actualizar el nombre del producto |
 
-## Examples
+## Ejemplos
 
-Create franchise:
+Crear una franquicia:
 
 ```bash
 curl -X POST http://localhost:8090/api/franchises \
   -H "Content-Type: application/json" \
-  -d '{"name":"Tech Store"}'
+  -d '{"name":"Tienda Tech"}'
 ```
 
-Add branch:
+Agregar una sucursal:
 
 ```bash
 curl -X POST http://localhost:8090/api/franchises/{franchiseId}/branches \
   -H "Content-Type: application/json" \
-  -d '{"name":"North Branch"}'
+  -d '{"name":"Sucursal Norte"}'
 ```
 
-Add product:
+Agregar un producto:
 
 ```bash
 curl -X POST http://localhost:8090/api/franchises/{franchiseId}/branches/{branchId}/products \
   -H "Content-Type: application/json" \
-  -d '{"name":"Laptop","stock":15}'
+  -d '{"name":"Portatil","stock":15}'
 ```
 
-Update stock:
+Actualizar el stock:
 
 ```bash
 curl -X PATCH http://localhost:8090/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock \
@@ -115,31 +121,31 @@ curl -X PATCH http://localhost:8090/api/franchises/{franchiseId}/branches/{branc
   -d '{"stock":25}'
 ```
 
-Get top stock product by branch:
+Consultar el producto con mas stock por sucursal:
 
 ```bash
 curl http://localhost:8090/api/franchises/{franchiseId}/top-stock-products
 ```
 
-Response:
+Respuesta:
 
 ```json
 [
   {
-    "branchId": "branch-id",
-    "branchName": "North Branch",
-    "productId": "product-id",
-    "productName": "Laptop",
+    "branchId": "id-sucursal",
+    "branchName": "Sucursal Norte",
+    "productId": "id-producto",
+    "productName": "Portatil",
     "stock": 25
   }
 ]
 ```
 
-## Project structure
+## Estructura del proyecto
 
 ```text
 src/main/java/com/franchise
-  application       main use cases
-  domain            business models, ports and errors
-  infrastructure    MongoDB adapter and REST controllers
+  application       casos de uso principales
+  domain            modelos, puertos y errores
+  infrastructure    adaptador de MongoDB y controladores REST
 ```
