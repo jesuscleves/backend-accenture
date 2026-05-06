@@ -4,6 +4,7 @@ import com.franchise.domain.model.Franchise;
 import com.franchise.domain.port.FranchiseRepositoryPort;
 import com.franchise.infrastructure.mongodb.repository.ReactiveFranchiseMongoRepository;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Component
@@ -15,6 +16,13 @@ public class FranchiseMongoAdapter implements FranchiseRepositoryPort {
     public FranchiseMongoAdapter(ReactiveFranchiseMongoRepository repository, FranchiseMapper mapper) {
         this.repository = repository;
         this.mapper = mapper;
+    }
+
+    // Lista todas las franquicias guardadas en Mongo.
+    @Override
+    public Flux<Franchise> findAll() {
+        return repository.findAll()
+                .map(mapper::toDomain);
     }
 
     // Guarda la franquicia usando el repositorio reactivo de Mongo.

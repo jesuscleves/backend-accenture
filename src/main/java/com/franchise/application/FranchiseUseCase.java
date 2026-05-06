@@ -29,6 +29,42 @@ public class FranchiseUseCase {
         return Mono.defer(() -> repository.save(new Franchise(newId(), cleanName(name), List.of())));
     }
 
+    // Lista todas las franquicias guardadas.
+    public Flux<Franchise> findAllFranchises() {
+        return repository.findAll();
+    }
+
+    // Consulta una franquicia por id.
+    public Mono<Franchise> findFranchiseById(String franchiseId) {
+        return Mono.defer(() -> {
+            String cleanFranchiseId = cleanId(franchiseId, "El id de la franquicia es obligatorio");
+            return findFranchise(cleanFranchiseId);
+        });
+    }
+
+    // Lista las sucursales de una franquicia.
+    public Flux<Branch> findBranchesByFranchise(String franchiseId) {
+        return Flux.defer(() -> {
+            String cleanFranchiseId = cleanId(franchiseId, "El id de la franquicia es obligatorio");
+            return findFranchise(cleanFranchiseId)
+                    .flatMapMany(franchise -> Flux.fromIterable(franchise.branches()));
+        });
+    }
+
+    // Lista los productos de una sucursal.
+    public Flux<Product> findProductsByBranch(String franchiseId, String branchId) {
+        return Flux.defer(() -> {
+            String cleanFranchiseId = cleanId(franchiseId, "El id de la franquicia es obligatorio");
+            String cleanBranchId = cleanId(branchId, "El id de la sucursal es obligatorio");
+
+            return findFranchise(cleanFranchiseId)
+                    .flatMapMany(franchise -> {
+                        Branch branch = findBranch(franchise.branches(), cleanBranchId);
+                        return Flux.fromIterable(branch.products());
+                    });
+        });
+    }
+
     // Agrega una sucursal a una franquicia existente.
     public Mono<Franchise> addBranch(String franchiseId, String name) {
         return Mono.defer(() -> {

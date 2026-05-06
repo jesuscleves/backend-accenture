@@ -77,8 +77,12 @@ Luego ejecuta la aplicacion usando el valor de `mongodb_uri` en `SPRING_MONGODB_
 
 | Metodo | Ruta | Descripcion |
 | --- | --- | --- |
+| `GET` | `/api/franchises` | Listar franquicias |
 | `POST` | `/api/franchises` | Crear una franquicia |
+| `GET` | `/api/franchises/{franchiseId}` | Consultar una franquicia |
+| `GET` | `/api/franchises/{franchiseId}/branches` | Listar sucursales de una franquicia |
 | `POST` | `/api/franchises/{franchiseId}/branches` | Agregar una sucursal |
+| `GET` | `/api/franchises/{franchiseId}/branches/{branchId}/products` | Listar productos de una sucursal |
 | `POST` | `/api/franchises/{franchiseId}/branches/{branchId}/products` | Agregar un producto |
 | `DELETE` | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}` | Eliminar un producto |
 | `PATCH` | `/api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock` | Actualizar el stock |
@@ -97,6 +101,18 @@ curl -X POST http://localhost:8090/api/franchises \
   -d '{"name":"Tienda Tech"}'
 ```
 
+Listar franquicias:
+
+```bash
+curl http://localhost:8090/api/franchises
+```
+
+Consultar una franquicia:
+
+```bash
+curl http://localhost:8090/api/franchises/{franchiseId}
+```
+
 Agregar una sucursal:
 
 ```bash
@@ -105,12 +121,24 @@ curl -X POST http://localhost:8090/api/franchises/{franchiseId}/branches \
   -d '{"name":"Sucursal Norte"}'
 ```
 
+Listar sucursales de una franquicia:
+
+```bash
+curl http://localhost:8090/api/franchises/{franchiseId}/branches
+```
+
 Agregar un producto:
 
 ```bash
 curl -X POST http://localhost:8090/api/franchises/{franchiseId}/branches/{branchId}/products \
   -H "Content-Type: application/json" \
   -d '{"name":"Portatil","stock":15}'
+```
+
+Listar productos de una sucursal:
+
+```bash
+curl http://localhost:8090/api/franchises/{franchiseId}/branches/{branchId}/products
 ```
 
 Actualizar el stock:

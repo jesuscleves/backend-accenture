@@ -39,6 +39,82 @@ class FranchiseUseCaseTest {
                 .verifyComplete();
     }
 
+    // Valida que se puedan listar las franquicias guardadas.
+    @Test
+    void findsAllFranchises() {
+        // Se crean dos franquicias para revisar la lista.
+        Mono<List<Franchise>> flow = useCase.createFranchise("Tienda Principal")
+                .then(useCase.createFranchise("Tienda Secundaria"))
+                .thenMany(useCase.findAllFranchises())
+                .collectList();
+
+        // La lista debe contener las dos franquicias.
+        StepVerifier.create(flow)
+                .assertNext(franchises -> assertThat(franchises)
+                        .extracting(Franchise::name)
+                        .containsExactlyInAnyOrder("Tienda Principal", "Tienda Secundaria"))
+                .verifyComplete();
+    }
+
+    // Valida que se pueda consultar una franquicia por id.
+    @Test
+    void findsFranchiseById() {
+        // Se crea una franquicia y luego se busca por el id generado.
+        Mono<Franchise> flow = useCase.createFranchise("Tienda Principal")
+                .flatMap(franchise -> useCase.findFranchiseById(franchise.id()));
+
+        // La franquicia encontrada debe ser la misma.
+        StepVerifier.create(flow)
+                .assertNext(franchise -> assertThat(franchise.name()).isEqualTo("Tienda Principal"))
+                .verifyComplete();
+    }
+
+    // Valida que se puedan listar las sucursales de una franquicia.
+    @Test
+    void findsBranchesByFranchise() {
+        // Se crean dos sucursales dentro de la misma franquicia.
+        Mono<List<Branch>> flow = useCase.createFranchise("Tienda Principal")
+                .flatMap(franchise -> useCase.addBranch(franchise.id(), "Norte"))
+                .flatMap(franchise -> useCase.addBranch(franchise.id(), "Sur"))
+                .flatMapMany(franchise -> useCase.findBranchesByFranchise(franchise.id()))
+                .collectList();
+
+        // La respuesta debe traer las sucursales creadas.
+        StepVerifier.create(flow)
+                .assertNext(branches -> assertThat(branches)
+                        .extracting(Branch::name)
+                        .containsExactlyInAnyOrder("Norte", "Sur"))
+                .verifyComplete();
+    }
+
+    // Valida que se puedan listar los productos de una sucursal.
+    @Test
+    void findsProductsByBranch() {
+        // Se crea una sucursal con dos productos.
+        Mono<List<Product>> flow = useCase.createFranchise("Tienda Principal")
+                .flatMap(franchise -> useCase.addBranch(franchise.id(), "Norte"))
+                .flatMap(franchise -> {
+                    String branchId = branchIdByName(franchise, "Norte");
+                    return useCase.addProduct(franchise.id(), branchId, "Portatil", 4);
+                })
+                .flatMap(franchise -> {
+                    String branchId = branchIdByName(franchise, "Norte");
+                    return useCase.addProduct(franchise.id(), branchId, "Raton", 20);
+                })
+                .flatMapMany(franchise -> {
+                    String branchId = branchIdByName(franchise, "Norte");
+                    return useCase.findProductsByBranch(franchise.id(), branchId);
+                })
+                .collectList();
+
+        // La respuesta debe traer los productos de esa sucursal.
+        StepVerifier.create(flow)
+                .assertNext(products -> assertThat(products)
+                        .extracting(Product::name)
+                        .containsExactlyInAnyOrder("Portatil", "Raton"))
+                .verifyComplete();
+    }
+
     // Valida el flujo de agregar sucursal, producto y cambiar stock.
     @Test
     void addsBranchAndProductThenUpdatesStock() {

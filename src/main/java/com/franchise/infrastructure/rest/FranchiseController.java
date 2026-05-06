@@ -1,8 +1,10 @@
 package com.franchise.infrastructure.rest;
 
 import com.franchise.application.FranchiseUseCase;
+import com.franchise.infrastructure.rest.dto.BranchResponse;
 import com.franchise.infrastructure.rest.dto.FranchiseResponse;
 import com.franchise.infrastructure.rest.dto.NameRequest;
+import com.franchise.infrastructure.rest.dto.ProductResponse;
 import com.franchise.infrastructure.rest.dto.ProductRequest;
 import com.franchise.infrastructure.rest.dto.StockRequest;
 import com.franchise.infrastructure.rest.dto.TopStockProductResponse;
@@ -41,6 +43,30 @@ public class FranchiseController {
                 .map(FranchiseResponse::from);
     }
 
+    // Lista todas las franquicias guardadas.
+    @GetMapping
+    public Flux<FranchiseResponse> findAllFranchises() {
+        // La respuesta sale como una lista reactiva.
+        return useCase.findAllFranchises()
+                .map(FranchiseResponse::from);
+    }
+
+    // Consulta una franquicia completa por id.
+    @GetMapping("/{franchiseId}")
+    public Mono<FranchiseResponse> findFranchiseById(@PathVariable String franchiseId) {
+        // Incluye sus sucursales y productos.
+        return useCase.findFranchiseById(franchiseId)
+                .map(FranchiseResponse::from);
+    }
+
+    // Lista las sucursales de una franquicia.
+    @GetMapping("/{franchiseId}/branches")
+    public Flux<BranchResponse> findBranchesByFranchise(@PathVariable String franchiseId) {
+        // Solo se retornan las sucursales de la franquicia indicada.
+        return useCase.findBranchesByFranchise(franchiseId)
+                .map(BranchResponse::from);
+    }
+
     // Agrega una sucursal a una franquicia ya guardada.
     @PostMapping("/{franchiseId}/branches")
     @ResponseStatus(HttpStatus.CREATED)
@@ -51,6 +77,17 @@ public class FranchiseController {
         // El id viene en la ruta y el nombre viene en el cuerpo JSON.
         return useCase.addBranch(franchiseId, request.name())
                 .map(FranchiseResponse::from);
+    }
+
+    // Lista los productos de una sucursal.
+    @GetMapping("/{franchiseId}/branches/{branchId}/products")
+    public Flux<ProductResponse> findProductsByBranch(
+            @PathVariable String franchiseId,
+            @PathVariable String branchId
+    ) {
+        // Solo se retornan los productos de la sucursal indicada.
+        return useCase.findProductsByBranch(franchiseId, branchId)
+                .map(ProductResponse::from);
     }
 
     // Agrega un producto dentro de una sucursal.
