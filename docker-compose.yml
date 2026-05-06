@@ -1,0 +1,26 @@
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: franchise-mongodb
+    ports:
+      - "${MONGO_PORT:-28017}:27017"
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: franchise_db
+
+  api:
+    build: .
+    container_name: franchise-api
+    depends_on:
+      - mongodb
+    ports:
+      - "${API_PORT:-8090}:8080"
+    environment:
+      SERVER_PORT: 8080
+      SPRING_MONGODB_URI: mongodb://mongodb:27017/franchise_db?directConnection=true
+      SPRING_MONGODB_DATABASE: franchise_db
+      LOG_LEVEL: INFO
+
+volumes:
+  mongo_data:
